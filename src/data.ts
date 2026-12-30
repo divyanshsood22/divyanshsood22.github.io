@@ -8,7 +8,8 @@ export type RoomObjectId =
   | 'sponsor'
   | 'tv'
   | 'cat'
-  | 'about';
+  | 'about'
+  | 'kairo';
 
 export const OBJECTS: { id: RoomObjectId; label: string; hint: string }[] = [
   { id: 'setup', label: 'Setup', hint: 'what I’m playing' },
@@ -21,6 +22,7 @@ export const OBJECTS: { id: RoomObjectId; label: string; hint: string }[] = [
   { id: 'tv', label: 'TV', hint: 'what I’m watching' },
   { id: 'about', label: 'About', hint: 'me + socials' },
   { id: 'cat', label: 'Cat', hint: 'do not disturb' },
+  { id: 'kairo', label: 'Kairo', hint: 'house companion' },
 ];
 
 export const PROJECTS = [
@@ -115,4 +117,4 @@ export const SOCIALS = [
 
 export const RESUME_URL =
   'https://github.com/divyanshsood22/resume/releases/latest/download/Divyansh_Sood_resume.pdf';
-export const UPI_ID = 'divyanshsood22@okici';
+export const UPI_ID = 'divyanshsood22@okicici';

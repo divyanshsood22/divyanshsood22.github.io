@@ -1,17 +1,10 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { AnimatePresence, motion } from 'motion/react';
-import QRCode from 'qrcode';
-import Room, { CameraRig, FOCUS } from './Room';
-import {
-  EXPERIENCE,
-  OBJECTS,
-  PROJECTS,
-  RESUME_URL,
-  SOCIALS,
-  UPI_ID,
-  type RoomObjectId,
-} from './data';
+import * as THREE from 'three';
+import Room, { FirstPerson } from './Room';
+import type { CatState } from './characters';
+import { EXPERIENCE, OBJECTS, PROJECTS, RESUME_URL, SOCIALS, UPI_ID, type RoomObjectId } from './data';
 import {
   STATUS_COLORS,
   useActivityImage,
@@ -28,8 +21,8 @@ const reduced =
 function Eq() {
   return (
     <span className="eq" aria-hidden="true">
-      {[0, 1, 2, 3].map((i) => (
-        <i key={i} style={{ animationDelay: `${i * 0.14}s` }} />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <i key={i} style={{ animationDelay: `${i * 0.13}s` }} />
       ))}
     </span>
   );
@@ -38,8 +31,7 @@ function Eq() {
 function ActivityHero({ a, kind }: { a: Activity; kind: string }) {
   const img = useActivityImage(a);
   const [broken, setBroken] = useState(false);
-  const title =
-    a.type === 2 ? a.details || a.name : a.type === 3 || a.type === 1 ? a.details || a.name : a.name;
+  const title = a.type === 0 || a.type === 5 ? a.name : a.details || a.name;
   return (
     <div className="activity-hero">
       <div className="activity-poster">
@@ -51,81 +43,12 @@ function ActivityHero({ a, kind }: { a: Activity; kind: string }) {
       </div>
       <div className="activity-meta">
         <span className="kicker">
-          {kind} · live {a.type === 2 && a.name ? `· ${a.name}` : ''}
+          {kind} — live{a.type === 2 && a.name ? ` on ${a.name}` : ''}
         </span>
         <h3>{title}</h3>
-        {a.state && a.type === 2 && <p>{a.state}</p>}
-        {a.assets?.large_text && a.type === 2 && <p className="dim">{a.assets.large_text}</p>}
+        {a.state && a.type === 2 && <p className="activity-sub">{a.state}</p>}
+        {a.assets?.large_text && a.type === 2 && <p className="activity-dim">{a.assets.large_text}</p>}
         {a.type === 2 && <Eq />}
-      </div>
-    </div>
-  );
-}
-
-function SponsorBody() {
-  const [amount, setAmount] = useState(149);
-  const [custom, setCustom] = useState('');
-  const [qr, setQr] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const value = custom ? Math.max(1, parseInt(custom, 10) || 0) : amount;
-  const upiLink = `upi://pay?pa=${UPI_ID}&pn=Divyansh%20Sood&am=${value}&cu=INR&tn=Portfolio%20sponsor`;
-  useEffect(() => {
-    QRCode.toDataURL(upiLink, { width: 360, margin: 1, color: { dark: '#06222e', light: '#ffffff' } })
-      .then(setQr)
-      .catch(() => setQr(null));
-  }, [upiLink]);
-  const chips: [number, string][] = [
-    [49, 'Supporter'],
-    [149, 'Contributor'],
-    [299, 'Builder'],
-    [499, 'Patron'],
-  ];
-  return (
-    <div>
-      <p className="body-text">
-        The tip jar on the table. Every rupee goes into building more things like this room.
-      </p>
-      <div className="chip-row">
-        {chips.map(([v, label]) => (
-          <button
-            key={v}
-            className={`amount-chip${!custom && amount === v ? ' is-on' : ''}`}
-            onClick={() => {
-              setAmount(v);
-              setCustom('');
-            }}
-          >
-            <strong>₹{v}</strong>
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
-      <input
-        className="custom-input"
-        inputMode="numeric"
-        placeholder="Custom amount (₹)"
-        value={custom}
-        onChange={(e) => setCustom(e.target.value.replace(/[^0-9]/g, ''))}
-      />
-      <div className="qr-row">
-        {qr && <img className="qr" src={qr} alt={`UPI QR for ₹${value}`} />}
-        <div className="qr-side">
-          <span className="kicker">Scan or tap</span>
-          <strong className="qr-amount">₹{value}</strong>
-          <button
-            className="copy-pill"
-            onClick={() => {
-              navigator.clipboard?.writeText(UPI_ID).catch(() => {});
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1600);
-            }}
-          >
-            {copied ? 'Copied ✓' : UPI_ID}
-          </button>
-          <a className="cta" href={upiLink}>
-            Pay with UPI app
-          </a>
-        </div>
       </div>
     </div>
   );
@@ -149,20 +72,23 @@ function PopupBody({
       return playing ? (
         <div>
           <ActivityHero a={playing} kind="Playing" />
-          <p className="body-text">That’s the monitor glow you saw. The PC fans are doing their best.</p>
-          <a className="cta ghost" href="https://steamcommunity.com/id/divyansh_5473" target="_blank" rel="noreferrer">
-            Steam profile ↗
+          <p className="body-text">
+            That is the glow on the main monitor. The cat may or may not be supervising from the
+            desk — check the keyboard.
+          </p>
+          <a className="text-link" href="https://steamcommunity.com/id/divyansh_5473" target="_blank" rel="noreferrer">
+            Steam profile <span>↗</span>
           </a>
         </div>
       ) : (
         <div>
-          <p className="body-text big">Not playing right now.</p>
+          <p className="lede">Not playing right now.</p>
           <p className="body-text">
-            The setup is idling — keyboard lit, chair empty. Check back when the monitor starts
-            glowing properly.
+            The desk is quiet — light bar on, chair empty. When a game starts, its real logo
+            appears on the monitor and here.
           </p>
-          <a className="cta ghost" href="https://steamcommunity.com/id/divyansh_5473" target="_blank" rel="noreferrer">
-            Steam profile ↗
+          <a className="text-link" href="https://steamcommunity.com/id/divyansh_5473" target="_blank" rel="noreferrer">
+            Steam profile <span>↗</span>
           </a>
         </div>
       );
@@ -170,14 +96,14 @@ function PopupBody({
       return listening ? (
         <div>
           <ActivityHero a={listening} kind="Listening" />
-          <p className="body-text">Vinyl’s spinning because this is on right now, live from Discord.</p>
+          <p className="body-text">The vinyl is spinning because this is on right now, live.</p>
         </div>
       ) : (
         <div>
-          <p className="body-text big">Silence right now.</p>
+          <p className="lede">Silence, for now.</p>
           <p className="body-text">
-            The record player is resting. When music starts, the vinyl spins and this card fills
-            with the poster.
+            The record player is resting. When music starts, the vinyl turns and the poster lands
+            here.
           </p>
         </div>
       );
@@ -188,11 +114,11 @@ function PopupBody({
         <div>
           <img className="popup-banner" src="projects/watchfolio.jpg" alt="Watchfolio" />
           <p className="body-text">
-            Nothing on the TV right now — so here’s Watchfolio, my movie &amp; TV tracker. It
-            knows what I’ll watch next before I do.
+            Nothing on the television at the moment — so, Watchfolio: my film and series tracker,
+            which usually knows what I will watch next before I do.
           </p>
           <a className="cta" href="https://sood-watchfolio.vercel.app/" target="_blank" rel="noreferrer">
-            Open Watchfolio ↗
+            Open Watchfolio
           </a>
         </div>
       );
@@ -202,38 +128,40 @@ function PopupBody({
           <div className="stat-row">
             <div className="stat">
               <strong>{contributions ?? '—'}</strong>
-              <span>GitHub contributions, last year</span>
+              <span>GitHub contributions<br />in the last year</span>
             </div>
             <div className="stat">
               <strong>8</strong>
-              <span>projects on the shelf</span>
+              <span>projects<br />on the shelf</span>
             </div>
             <div className="stat">
               <strong>’28</strong>
-              <span>BTech CSE, Graphic Era</span>
+              <span>BTech CSE<br />Graphic Era</span>
             </div>
           </div>
           <p className="body-text">
-            This is where the building happens — full-stack products, community tools, and
-            occasionally a portfolio that is literally a room.
+            Where the building happens — full-stack products, community tools, and occasionally a
+            portfolio you can walk around inside.
           </p>
-          <a className="cta ghost" href="https://github.com/divyanshsood22" target="_blank" rel="noreferrer">
-            GitHub ↗
+          <a className="text-link" href="https://github.com/divyanshsood22" target="_blank" rel="noreferrer">
+            GitHub <span>↗</span>
           </a>
         </div>
       );
     case 'projects':
       return (
-        <div className="project-grid">
-          {PROJECTS.map((p) => (
-            <a key={p.name} className="project-card" href={p.href} target="_blank" rel="noreferrer">
-              <img src={p.img} alt={p.name} loading="lazy" />
-              <div>
+        <div className="project-list">
+          {PROJECTS.map((p, i) => (
+            <a key={p.name} className="project-row" href={p.href} target="_blank" rel="noreferrer">
+              <span className="project-no">{String(i + 1).padStart(2, '0')}</span>
+              <img src={p.img} alt="" loading="lazy" />
+              <span className="project-text">
                 <strong>
-                  {p.name} <span>{p.tag}</span>
+                  {p.name} <em>{p.tag}</em>
                 </strong>
-                <p>{p.desc}</p>
-              </div>
+                <span>{p.desc}</span>
+              </span>
+              <span className="project-arrow">↗</span>
             </a>
           ))}
         </div>
@@ -243,8 +171,10 @@ function PopupBody({
         <div className="exp-list">
           {EXPERIENCE.map((e) => (
             <div key={e.role + e.org} className="exp-item">
-              <strong>{e.role}</strong>
-              <span className="exp-org">{e.org}</span>
+              <div className="exp-head">
+                <strong>{e.role}</strong>
+                <span>{e.org}</span>
+              </div>
               <p>{e.note}</p>
             </div>
           ))}
@@ -253,18 +183,27 @@ function PopupBody({
     case 'resume':
       return (
         <div>
-          <p className="body-text big">Fresh off the desk.</p>
+          <p className="lede">Fresh off the desk.</p>
           <p className="body-text">
-            This button always serves the latest released PDF from my resume repo — it rebuilds
-            itself on every push, so it’s never stale.
+            This always serves the latest released PDF from the resume repository — it rebuilds
+            itself on every push, so it is never out of date.
           </p>
           <a className="cta" href={RESUME_URL}>
-            Download resume ↓
+            Download resume
           </a>
         </div>
       );
     case 'sponsor':
-      return <SponsorBody />;
+      return (
+        <div className="sponsor-body">
+          <img className="sponsor-qr" src="payment-qr.png" alt={`UPI QR code for ${UPI_ID}`} />
+          <p className="sponsor-id">{UPI_ID}</p>
+          <p className="body-text centre">
+            Scan with any UPI app. Every contribution goes into building more things like this
+            room.
+          </p>
+        </div>
+      );
     case 'about':
       return (
         <div>
@@ -273,164 +212,315 @@ function PopupBody({
             <div>
               <h3>Divyansh Sood</h3>
               <p>
-                <span
-                  className="status-dot inline"
-                  style={{ background: STATUS_COLORS[presence.status] }}
-                />
+                <span className="status-dot" style={{ background: STATUS_COLORS[presence.status] }} />
                 {presence.status === 'dnd' ? 'Do not disturb' : presence.status} · Palampur, India
               </p>
             </div>
           </div>
           <p className="body-text">
-            Developer &amp; community builder. Co-founder at DruVeda, BTech CSE ’28 at Graphic Era
-            University, Dehradun. I ship products people open every day — and this page is alive:
-            what I’m playing, hearing and building, right now.
+            Developer and community builder. Co-founder at DruVeda, BTech CSE ’28 at Graphic Era
+            University, Dehradun. I ship products people open every day — and this apartment is
+            alive with what I am playing, hearing and building, right now.
+          </p>
+          <p className="body-text dim">
+            The brass medallions on the cabinet by the door lead to the rest of me.
           </p>
           <div className="social-row">
             {SOCIALS.map((s) => (
               <a key={s.name} href={s.href} target="_blank" rel="noreferrer">
-                {s.name} ↗
+                {s.name} <span>↗</span>
               </a>
             ))}
           </div>
         </div>
       );
-    case 'cat':
+    case 'cat': {
+      const lines: Record<string, [string, string]> = {
+        online: ['Awake and on duty.', 'Divyansh is online, so the cat is sitting up, supervising the apartment.'],
+        dnd: ['Busy. Do not disturb.', 'The cat has taken the desk and is typing with great seriousness.'],
+        idle: ['Watching the city.', 'Idle — the cat is on the window seat, thinking about birds.'],
+        offline: ['Exploring, thinking, sleeping.', 'Offline. The cat has claimed the sofa. Back soon.'],
+      };
+      const [head, sub] = lines[presence.status] || lines.offline;
       return (
         <div>
-          <p className="body-text big">Exploring, Thinking, Sleeping</p>
+          <p className="lede">{head}</p>
+          <p className="body-text">{sub}</p>
+          <p className="body-text dim">
+            She follows Divyansh’s Discord status around the apartment — awake, busy, daydreaming
+            or asleep.
+          </p>
+        </div>
+      );
+    }
+    case 'kairo':
+      return (
+        <div>
+          <p className="lede">Hello, I’m Kairo.</p>
           <p className="body-text">
-            {presence.activities.length === 0
-              ? 'No live activity right now — the cat has claimed the sofa. Back soon.'
-              : 'The cat is supervising. It does not code, but it has strong opinions on design.'}
+            I keep this apartment — and Divyansh’s calendar, code and questionable ideas — in
+            order. Make yourself at home: drag to look around, walk with W A S D, and touch
+            anything that catches your eye. Everything here does something.
+          </p>
+          <p className="body-text dim">
+            The cat’s mood is Divyansh’s live Discord status. The clock keeps Delhi time. The
+            medallions by the door are his socials.
           </p>
         </div>
       );
   }
 }
 
-const TITLES: Record<RoomObjectId, string> = {
-  setup: 'The setup',
-  music: 'Now playing',
-  laptop: 'The laptop',
-  projects: 'The shelf — projects',
-  experience: 'The corkboard — experience',
-  resume: 'Resume',
-  sponsor: 'Tip jar',
-  tv: 'The TV',
-  about: 'About me',
-  cat: 'The cat',
+const TITLES: Record<RoomObjectId, [string, string]> = {
+  setup: ['The desk', 'what I’m playing'],
+  music: ['The record player', 'what I’m hearing'],
+  laptop: ['The laptop', 'coding, lately'],
+  projects: ['The library', 'things I have shipped'],
+  experience: ['The gallery', 'roles so far'],
+  resume: ['Resume', 'always the latest'],
+  sponsor: ['Sponsor', 'thank you'],
+  tv: ['The television', 'what I’m watching'],
+  about: ['About', 'the resident'],
+  cat: ['The cat', 'head of household'],
+  kairo: ['Kairo', 'house companion'],
 };
+
+function usePortrait() {
+  const [portrait, setPortrait] = useState(
+    () => window.innerHeight > window.innerWidth && window.matchMedia('(pointer: coarse)').matches,
+  );
+  useEffect(() => {
+    const on = () =>
+      setPortrait(
+        window.innerHeight > window.innerWidth && window.matchMedia('(pointer: coarse)').matches,
+      );
+    window.addEventListener('resize', on);
+    window.addEventListener('orientationchange', on);
+    return () => {
+      window.removeEventListener('resize', on);
+      window.removeEventListener('orientationchange', on);
+    };
+  }, []);
+  return portrait;
+}
+
+function RotateScreen() {
+  return (
+    <div className="rotate-screen">
+      <img src="logo.svg" alt="" className="rotate-logo" />
+      <div className="rotate-phone" aria-hidden="true">
+        <span />
+      </div>
+      <h1>Divyansh Sood</h1>
+      <p>
+        This apartment is best entered sideways.
+        <br />
+        Rotate your phone to landscape.
+      </p>
+    </div>
+  );
+}
+
+function Joystick({ joyRef }: { joyRef: React.MutableRefObject<{ x: number; y: number }> }) {
+  const base = useRef<HTMLDivElement>(null!);
+  const knob = useRef<HTMLDivElement>(null!);
+  const active = useRef<number | null>(null);
+  const handle = (e: React.PointerEvent) => {
+    const rect = base.current.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = (e.clientX - cx) / (rect.width / 2);
+    let dy = (e.clientY - cy) / (rect.height / 2);
+    const len = Math.hypot(dx, dy);
+    if (len > 1) {
+      dx /= len;
+      dy /= len;
+    }
+    joyRef.current = { x: dx, y: dy };
+    knob.current.style.transform = `translate(${dx * 30}px, ${dy * 30}px)`;
+  };
+  return (
+    <div
+      ref={base}
+      className="joystick"
+      aria-label="Walk"
+      onPointerDown={(e) => {
+        active.current = e.pointerId;
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        handle(e);
+        window.dispatchEvent(new CustomEvent('room-interacted'));
+      }}
+      onPointerMove={(e) => active.current === e.pointerId && handle(e)}
+      onPointerUp={() => {
+        active.current = null;
+        joyRef.current = { x: 0, y: 0 };
+        knob.current.style.transform = '';
+      }}
+      onPointerCancel={() => {
+        active.current = null;
+        joyRef.current = { x: 0, y: 0 };
+        knob.current.style.transform = '';
+      }}
+    >
+      <div ref={knob} className="joystick-knob" />
+    </div>
+  );
+}
 
 export default function App() {
   const presence = usePresence();
   const contributions = useContributions();
+  const portrait = usePortrait();
+  const params = new URLSearchParams(window.location.search);
   const [selected, setSelected] = useState<RoomObjectId | null>(() => {
-    const open = new URLSearchParams(window.location.search).get('open');
+    const open = params.get('open');
     return OBJECTS.some((o) => o.id === open) ? (open as RoomObjectId) : null;
   });
-  const [mobile, setMobile] = useState(() => window.innerWidth < 760);
   const [ready, setReady] = useState(false);
+  const [greet, setGreet] = useState(() => !params.has('view') && !params.has('open'));
+  const [hint, setHint] = useState(true);
+  const joyRef = useRef({ x: 0, y: 0 });
+  const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+  const catOverride = params.get('cat') as CatState | null;
+  const catState: CatState =
+    catOverride && ['online', 'dnd', 'idle', 'offline'].includes(catOverride)
+      ? catOverride
+      : (presence.status as CatState);
 
   useEffect(() => {
-    const onResize = () => setMobile(window.innerWidth < 760);
-    window.addEventListener('resize', onResize);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelected(null);
     };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('keydown', onKey);
+    const interacted = () => {
+      setHint(false);
+      setTimeout(() => setGreet(false), 2600);
     };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('room-interacted', interacted);
+    const greetTimer = setTimeout(() => setGreet(false), params.has('greet') ? 60000 : 11000);
+    const hintTimer = setTimeout(() => setHint(false), 9000);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('room-interacted', interacted);
+      clearTimeout(greetTimer);
+      clearTimeout(hintTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const focus = useMemo(() => (selected ? FOCUS[selected] : FOCUS.home), [selected]);
-  const statusLabel =
-    presence.status === 'dnd' ? 'do not disturb' : presence.status;
+  if (portrait) return <RotateScreen />;
 
   return (
     <div className="app">
       <Canvas
-        shadows
+        shadows="soft"
         dpr={[1, 1.75]}
-        camera={{ position: FOCUS.home.cam, fov: 38, near: 0.1, far: 80 }}
+        camera={{ position: [3.65, 1.62, 3.4], fov: 58, near: 0.05, far: 60 }}
         gl={{ antialias: true }}
-        onCreated={() => setReady(true)}
+        onCreated={({ gl }) => {
+          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1.12;
+          setReady(true);
+        }}
         onPointerMissed={() => setSelected(null)}
       >
-        <color attach="background" args={['#04101a']} />
-        <fog attach="fog" args={['#04101a', 26, 46]} />
+        <color attach="background" args={['#191410']} />
         <Suspense fallback={null}>
-          <Room presence={presence} selected={selected} onSelect={setSelected} />
+          <Room
+            presence={presence}
+            onSelect={setSelected}
+            onSocial={(href) => window.open(href, '_blank', 'noopener')}
+            catState={catState}
+            kairoWaving={greet}
+          />
         </Suspense>
-        <CameraRig focus={focus} mobile={mobile} />
+        <FirstPerson locked={!!selected} joyRef={joyRef} />
       </Canvas>
 
       <div className="vignette" aria-hidden="true" />
 
       <AnimatePresence>
         {!ready && (
-          <motion.div className="loader" exit={{ opacity: 0 }}>
-            <span className="loader-dot" />
-            <p>warming up the room…</p>
+          <motion.div className="loader" exit={{ opacity: 0 }} transition={{ duration: 0.7 }}>
+            <img src="logo.svg" alt="" />
+            <div className="loader-line">
+              <span />
+            </div>
+            <p>Divyansh Sood</p>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <header className="overlay-top">
-        <div className="brand">
-          <img src="avatar.jpg" alt="" />
-          <span
-            className="status-dot brand-dot"
-            style={{ background: STATUS_COLORS[presence.status] }}
-            title={statusLabel}
-          />
-          <div>
-            <h1>Divyansh Sood</h1>
-            <p>
-              {statusLabel} · developer &amp; community builder
-            </p>
-          </div>
-        </div>
-        <p className="hint">click things in the room — everything does something</p>
-      </header>
-
-      <nav className="hint-bar" aria-label="Room objects">
-        {OBJECTS.map((o) => (
-          <button
-            key={o.id}
-            className={selected === o.id ? 'is-on' : ''}
-            onClick={() => setSelected(selected === o.id ? null : o.id)}
+      {/* Kairo's greeting */}
+      <AnimatePresence>
+        {greet && ready && !selected && (
+          <motion.button
+            className="greeting"
+            initial={{ opacity: 0, y: 14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.5 }}
+            onClick={() => setSelected('kairo')}
           >
-            <strong>{o.label}</strong>
-            <span>{o.hint}</span>
-          </button>
-        ))}
-      </nav>
+            <strong>Hello, I’m Kairo.</strong>
+            <span>Make yourself at home — everything in here does something.</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* controls hint, fades after first interaction */}
+      <AnimatePresence>
+        {hint && ready && !selected && (
+          <motion.p
+            className="controls-hint"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ delay: 1.1, duration: 0.8 }}
+          >
+            {isTouch ? 'Drag to look · joystick to walk · tap things' : 'Drag to look · W A S D to walk · click things'}
+          </motion.p>
+        )}
+      </AnimatePresence>
+
+      {isTouch && !selected && <Joystick joyRef={joyRef} />}
 
       <AnimatePresence>
         {selected && (
-          <motion.aside
-            key={selected}
-            className="popup"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, x: mobile ? 0 : 56, y: mobile ? 64 : 0 }}
-            animate={{ opacity: 1, x: 0, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, x: mobile ? 0 : 40, y: mobile ? 48 : 0 }}
-            transition={{ type: 'spring', stiffness: 240, damping: 28 }}
-            role="dialog"
-            aria-label={TITLES[selected]}
+          <motion.div
+            className="popup-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelected(null)}
           >
-            <div className="popup-head">
-              <h2>{TITLES[selected]}</h2>
-              <button className="close" onClick={() => setSelected(null)} aria-label="Close">
-                ✕
-              </button>
-            </div>
-            <div className="popup-scroll">
-              <PopupBody id={selected} presence={presence} contributions={contributions} />
-            </div>
-          </motion.aside>
+            <motion.aside
+              key={selected}
+              className="popup"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, x: 44 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, x: 32 }}
+              transition={{ type: 'spring', stiffness: 230, damping: 30 }}
+              role="dialog"
+              aria-label={TITLES[selected][0]}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="popup-head">
+                <div>
+                  <span className="kicker">{TITLES[selected][1]}</span>
+                  <h2>{TITLES[selected][0]}</h2>
+                </div>
+                <button className="close" onClick={() => setSelected(null)} aria-label="Close">
+                  ×
+                </button>
+              </div>
+              <div className="popup-rule" />
+              <div className="popup-scroll">
+                <PopupBody id={selected} presence={presence} contributions={contributions} />
+              </div>
+            </motion.aside>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

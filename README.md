@@ -2,9 +2,9 @@
 
 Live: https://divyanshsood22.github.io/
 
-A cozy 3D living room that is the portfolio. Click things in the room — everything does something. The camera glides to each object and a panel opens with the details.
+A luxury apartment you walk inside — first person, roamable. Drag to look, WASD to walk, click things: everything does something. Kairo greets you at the door and the cat lives by my Discord status. Landscape/desktop only; portrait phones are asked to rotate.
 
-![The room](docs/room.png)
+![The room](docs/room.jpg)
 
 ## What's in the room
 
@@ -23,7 +23,7 @@ A cozy 3D living room that is the portfolio. Click things in the room — everyt
 
 ## Live presence
 
-The room reacts to my real Discord presence, polled every 30 seconds via [statusbadges.me](https://statusbadges.me/): the vinyl spins while music plays, the setup glows in-game, and the room dims with the cat asleep when I'm offline. Game logos resolve through Discord's app-icon CDN. GitHub contributions come from the public contributions API.
+The room reacts to my real Discord presence, polled every 30 seconds via [statusbadges.me](https://statusbadges.me/): the vinyl spins while music plays, the setup glows in-game, and the cat sits awake online, works at the desk on Do Not Disturb, watches the city when idle, and sleeps on the sofa when I'm offline. Game logos resolve through Discord's app-icon CDN. GitHub contributions come from the public contributions API.
 
 ## Stack
 
