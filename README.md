@@ -1,29 +1,41 @@
-# 🌐Portfolio Website
+# Divyansh Sood — 3D Room Portfolio
 
-A simple and clutter-free personal portfolio website that highlights my experience, projects, live Discord status, and GitHub activity.
+Live: https://divyanshsood22.github.io/
 
-<br>
+A cozy 3D living room that is the portfolio. Click things in the room — everything does something. The camera glides to each object and a panel opens with the details.
 
-## ▫️Features
-- Modern & responsive single page layout
-- Dedicated sections for About, Experience, Projects and Activity
-- Live Discord presence (status, playing / listening / watching) under the profile picture
-- Resume button that always serves the latest released resume PDF
-- Sponsor via UPI with amount presets and a live-generated QR code
-- GitHub contribution heatmap, streaks and recent pushes
-- Lightweight and fast loading
-- Clean asset structure for easy maintenance 
+![The room](docs/room.png)
 
-<br>
+## What's in the room
 
-## ▫️Tech Stack
-**FrontEnd :** HTML, CSS <br>
-**BackEnd :** JavaScript <br>
-**Hosting :** Github Pages <br>
-**Domain :** github.io <br>
-**DNS Protection:** Cloudflare <br>
+| Object | Opens |
+| --- | --- |
+| Gaming setup | Game I'm playing right now, with its real logo |
+| Record player | Song I'm currently listening to |
+| Laptop on the sofa | Coding + GitHub activity |
+| Bookshelf | Projects I've shipped |
+| Corkboard | Experience |
+| Paper stack | Resume (always the latest PDF) |
+| Piggy bank | Sponsor via UPI |
+| TV | What I'm watching / Watchfolio |
+| Framed photo | About + socials |
+| Cat | Do not disturb |
 
-<br>
+## Live presence
 
-## ▫️Contact
-For any opportunities or collaborations, feel free to reach out.
+The room reacts to my real Discord presence, polled every 30 seconds via [statusbadges.me](https://statusbadges.me/): the vinyl spins while music plays, the setup glows in-game, and the room dims with the cat asleep when I'm offline. Game logos resolve through Discord's app-icon CDN. GitHub contributions come from the public contributions API.
+
+## Stack
+
+React + TypeScript + Vite, three.js via React Three Fiber and drei, Motion for panel animation. The room is built from primitives with procedural canvas textures — no external 3D models.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+## Deployment
+
+Pushing to `main` builds the site and deploys it to GitHub Pages via `.github/workflows/deploy.yml`.
